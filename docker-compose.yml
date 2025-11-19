@@ -1,0 +1,68 @@
+services:
+  php:
+    build: .docker/php
+    ports:
+      - 5175:5175
+    volumes:
+      - .:/var/www:cached
+      - .docker/php/php.ini:/usr/local/etc/php/php.ini
+    environment:
+      - PHP_MEMORY_LIMIT=512M
+      - PHP_MAX_EXECUTION_TIME=300
+
+  nginx:
+    image: nginx
+    ports:
+      - 81:80
+    volumes:
+      - .:/var/www
+      - .docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+      - .docker/nginx/nginx.conf:/etc/nginx/nginx.conf
+    depends_on:
+      - php
+
+  db:
+    image: mysql:8.1
+    ports:
+      - 3306:3306
+    volumes:
+      - .docker/db/data:/var/lib/mysql
+      - .docker/logs:/var/log/mysql
+      - .docker/db/my.cnf:/etc/mysql/conf.d/my.cnf
+      - .docker/db/sql:/docker-entrypoint-initdb.d
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-secret}
+      MYSQL_DATABASE: ${DB_DATABASE:-multitenancy}
+      MYSQL_USER: ${DB_USERNAME:-sail}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-password}
+
+  redis:
+    image: redis:latest
+    command: redis-server --appendonly yes
+    volumes:
+      - .docker/redis/data:/data
+    ports:
+      - 6379:6379
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin:5.2.3
+    restart: always
+    ports:
+      - 8080:80
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    volumes:
+      - .docker/phpmyadmin/config.inc.php:/etc/phpmyadmin/config.inc.php
+      - .docker/phpmyadmin/php.ini:/usr/local/etc/php/conf.d/99-phpmyadmin.ini
+    environment:
+      PMA_HOST: ${DB_HOST}
+      PMA_PORT: 3306
+      PMA_PASSWORD: ${DB_PASSWORD}
+      PMA_USER: ${DB_USERNAME}
+      UPLOAD_LIMIT: 100M
+      POST_MAX_SIZE: 100M
+      MEMORY_LIMIT: 512M
+      MAX_EXECUTION_TIME: 600
+    depends_on:
+      - db

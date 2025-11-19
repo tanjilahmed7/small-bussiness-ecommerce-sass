@@ -4,7 +4,7 @@ import { Separator } from '@/components/ui/separator';
 import { cn, isSameUrl, resolveUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit } from '@/routes/profile';
-import { index as customDomainsIndex } from '@/routes/settings/custom-domains';
+import { customDomains as customDomainsIndex } from '@/routes/settings';
 import { show } from '@/routes/two-factor';
 import { edit as editPassword } from '@/routes/user-password';
 import { type NavItem, type SharedData } from '@/types';
